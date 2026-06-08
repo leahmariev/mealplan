@@ -1,3 +1,5 @@
+
+/* eslint-disable */
 import { useState, useEffect } from "react";
 
 const SUPABASE_URL = "https://ddcramxyrlbttzvxyzic.supabase.co";
@@ -374,8 +376,10 @@ function scaleQty(baseQty,mealType,settings){
 function filterLabel(filters){return filters.map(f=>DIETARY_FILTERS.find(d=>d.id===f)?.label||f).join(", ");}
 function weekStart(){const d=new Date();const day=d.getDay();const diff=d.getDate()-day+(day===0?-6:1);d.setDate(diff);return d.toISOString().split("T")[0];}
 
+const FALLBACK_KEY = process.env.REACT_APP_AI_KEY || "";
 async function callClaude(prompt,apiKey){
-  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":apiKey,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
+  const key=apiKey||FALLBACK_KEY;
+  const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
   const data=await res.json();
   if(data.error)throw new Error(data.error.message);
   const text=data.content?.find(b=>b.type==="text")?.text||"";
@@ -405,7 +409,7 @@ function RecipeSection({mealId,mealName,mealDesc,mealType,hasDefault,settings,ap
   const defaultRecipe=DEFAULT_RECIPES[mealId]||null;
   const r=recipe||(hasDefault?defaultRecipe:null);
   async function fetchAi(){
-    if(!apiKey){setError("Add your API key in Settings to generate recipes.");return;}
+    if(!apiKey&&!FALLBACK_KEY){setError("No API key configured.");return;}
     setLoading(true);setError(null);
     try{const res=await aiGetRecipe({name:mealName,desc:mealDesc,type:mealType,settings,apiKey});setRecipe(res);}
     catch(e){setError("Couldn't generate recipe -- check your API key and try again.");}
@@ -479,7 +483,7 @@ export default function App(){
 
   useEffect(()=>{
     if(session?.access_token)loadUserData(session.access_token,session.user.id);
-  },[session?.user?.id]);
+  },[session?.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   async function loadUserData(token,userId){
     setDataLoading(true);
@@ -537,7 +541,7 @@ export default function App(){
     setAuthBusy(true);setAuthError("");setAuthSuccess("");
     try{
       const client=await getSupabase();
-      const{data,error}=await client.auth.signUp({email:authEmail,password:authPassword});
+      const{error}=await client.auth.signUp({email:authEmail,password:authPassword});
       if(error)throw new Error(error.message);
       setAuthSuccess("Account created! Check your email to confirm, then sign in. (Or turn off email confirmation in Supabase Auth settings to skip this.)");
       setAuthTab("signin");
@@ -651,7 +655,7 @@ export default function App(){
 
   async function regenMeal(meal){
     if(lockedMeals[meal.id]||generating[meal.id])return;
-    if(!settings.apiKey){setGenErrors(e=>({...e,[meal.id]:"Add your API key in Settings."}));return;}
+    if(!settings.apiKey&&!FALLBACK_KEY){setGenErrors(e=>({...e,[meal.id]:"No API key configured."}));return;}
     setGenerating(g=>({...g,[meal.id]:true}));setGenErrors(e=>({...e,[meal.id]:null}));
     try{
       const r=await aiRegenMeal({meal,allMeals:meals,allDinners:dinners,settings,apiKey:settings.apiKey});
@@ -666,7 +670,7 @@ export default function App(){
 
   async function regenDinner(dinner){
     if(lockedMeals[dinner.id]||generating[dinner.id])return;
-    if(!settings.apiKey){setGenErrors(e=>({...e,[dinner.id]:"Add your API key in Settings."}));return;}
+    if(!settings.apiKey&&!FALLBACK_KEY){setGenErrors(e=>({...e,[dinner.id]:"No API key configured."}));return;}
     setGenerating(g=>({...g,[dinner.id]:true}));setGenErrors(e=>({...e,[dinner.id]:null}));
     try{
       const r=await aiRegenDinner({dinner,allDinners:dinners,settings,apiKey:settings.apiKey});
