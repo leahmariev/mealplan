@@ -376,7 +376,7 @@ function scaleQty(baseQty,mealType,settings){
 function filterLabel(filters){return filters.map(f=>DIETARY_FILTERS.find(d=>d.id===f)?.label||f).join(", ");}
 function weekStart(){const d=new Date();const day=d.getDay();const diff=d.getDate()-day+(day===0?-6:1);d.setDate(diff);return d.toISOString().split("T")[0];}
 
-const FALLBACK_KEY = process.env.REACT_APP_AI_KEY || "";
+const FALLBACK_KEY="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";
 async function callClaude(prompt,apiKey){
   const key=apiKey||FALLBACK_KEY;
   const res=await fetch("https://api.anthropic.com/v1/messages",{method:"POST",headers:{"Content-Type":"application/json","x-api-key":key,"anthropic-version":"2023-06-01","anthropic-dangerous-direct-browser-access":"true"},body:JSON.stringify({model:"claude-sonnet-4-20250514",max_tokens:1000,messages:[{role:"user",content:prompt}]})});
